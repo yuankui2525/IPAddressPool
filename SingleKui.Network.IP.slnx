@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/解决方案项/">
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="ConsoleApp1/ConsoleApp1.csproj" />
+  <Project Path="ConsoleApp2/ConsoleApp2.csproj" Id="e123c991-0fd6-4d5c-be97-5ff7d8ec7aae" />
+  <Project Path="SingleKui.Network.IP/SingleKui.Network.IP.csproj" />
+</Solution>
