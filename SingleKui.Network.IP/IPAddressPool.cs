@@ -115,8 +115,8 @@ namespace SingleKui.Network.IP
                         result = IPAddressPool.Empty;
                         for (int j = i + 1; j < pool.Count; ++j) result.Add(IPAddressPool.Intersect(pool[i], pool[j]));
                         pool[i] = result;
-                        pool.RemoveAt(pool.Count - 1);
                     }
+                    pool.RemoveAt(pool.Count - 1);
                 }
                 //合并最终结果
                 result = pool[0];
