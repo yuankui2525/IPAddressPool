@@ -31,3 +31,14 @@ IP地址池管理IPv4、IPv6地址，实现增加、删除、判断包含功能。
 - 地址池所有IPv6子网
 	pool.GetIPv6Networks();
 </pre>
+## 集合运算
+<pre>
+- 合并两个地址池形成一个新地址池
+	poolC = IPAddressPool.Union( poolA , poolB );
+- 取出只包含在地址池A而不包含在地址池B的地址，形成一个新地址池
+	poolC = IPAddressPool.Minus( poolA , poolB );
+- 取出同时包含在地址池A和地址池B的地址，形成一个新地址池
+	poolC = IPAddressPool.Intersect( poolA , poolB );
+- 获取在地址池集合出现指定次数的地址，形成新地址池
+	poolC = IPAddressPool.Intersect( repeat, list );
+</pre>
