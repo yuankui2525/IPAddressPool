@@ -124,7 +124,7 @@ namespace SingleKui.Network.IP
             return result;
         }
         /// <summary>
-        /// 将地址块转换为一个或多个网络前缀表示，IP-address/prefix-length，如：192.168.0.0/16，FEC0:10:115:48::/64
+        /// 将地址块转换为一个或多个CIDR格式表示，IP-address/prefix-length，如：192.168.0.0/16，FEC0:10:115:48::/64
         /// </summary>
         /// <returns>
         /// </returns>
@@ -232,17 +232,17 @@ namespace SingleKui.Network.IP
         /// <returns><code>
         /// this ----- ，iPBlock ======
         /// -------   ========
-        ///  没有重叠部分，原地址块不变，返回 0 ， result 为 [] ；
+        ///  没有重叠部分，原地址块不变，返回 0 ， newIPBlocks 为 [] ；
         ///  ---------
         ///        ===
         ///        ======
-        ///  部分重叠，原地址块变为一个新地址块，返回 1 ， result 为 [ newBlock ]；
+        ///  部分重叠，原地址块变为一个新地址块，返回 1 ， newIPBlocks 为 [ newBlock ]；
         ///  ---------
         ///      ===
-        ///  this完全包含iPBlock，原地址块变为两个新地址块 ，返回 2 ，result 为 [ newBlock1 , newBlock2 ] 且 newBlock1.MaxValue 小于 newBlock2.MinValue。
+        ///  this完全包含iPBlock，原地址块变为两个新地址块 ，返回 2 ，newIPBlocks 为 [ newBlock1 , newBlock2 ] 且 newBlock1.MaxValue 小于 newBlock2.MinValue。
         ///     ----
         ///  ==========
-        ///  this被iPBlock完全包含，原地址被消除，返回 3 ， result 为 [] ；
+        ///  this被iPBlock完全包含，原地址被消除，返回 3 ， newIPBlocks为 [] ；
         /// </code></returns>
         public int Remove(in IPBlock<T> iPBlock , out IPBlock<T>[] newIPBlocks )
         {
@@ -341,6 +341,14 @@ namespace SingleKui.Network.IP
             }
             newIPBlock = new IPBlock<T>();
             return false;
+        }
+        /// <summary>
+        /// 用字符串表示地址块
+        /// </summary>
+        /// <returns></returns>
+        public override string ToString()
+        {
+            return $"[{this.MinIPAddress.ToString()} , {this.MaxIPAddress.ToString()}]";
         }
 
         #region IComparer<IPBlock<T>>实现
@@ -441,7 +449,7 @@ namespace SingleKui.Network.IP
                 // x高地址 小于 y低地址
                 if (x.MaxValue < y.MinValue) return -1;
                 // y高地址 小于 x低地址
-                if (y.MaxValue < y.MinValue) return 1;
+                if (y.MaxValue < x.MinValue) return 1;
                 return 0;
             }
         }

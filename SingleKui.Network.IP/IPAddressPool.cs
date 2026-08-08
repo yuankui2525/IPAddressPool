@@ -13,10 +13,22 @@ namespace SingleKui.Network.IP
         /// 按顺序保存ipv6地址块
         /// </summary>
         private readonly List<IPBlock<UInt128>> _ipv6SortedList = [];
+        /// <summary>
+        /// 构造一个空地址池
+        /// </summary>
         public IPAddressPool()
         {
             _ipv4SortedList = [];
             _ipv6SortedList = [];
+        }
+        /// <summary>
+        /// 用另一个地址池构造本地址池
+        /// </summary>
+        /// <param name="iPAddressPool"></param>
+        public IPAddressPool(IPAddressPool iPAddressPool)
+        {
+            _ipv4SortedList = new List<IPBlock<UInt32>>(iPAddressPool._ipv4SortedList);
+            _ipv6SortedList = new List<IPBlock<UInt128>>(iPAddressPool._ipv6SortedList);
         }
         /// <summary>
         /// 初始为空的地址池·
@@ -25,7 +37,111 @@ namespace SingleKui.Network.IP
         /// <summary>
         /// 初始包含所有ipv4、ipv6的地址池
         /// </summary>
-        public static IPAddressPool All => IPAddressPool.Empty.Add(IPv4All).Add(IPv6All);
+        public static IPAddressPool All => IPAddressPool.Empty.Add(IPAddressPool.IPv4All).Add(IPAddressPool.IPv6All);
+        /// <summary>
+        /// 将两个地址池合并为一个新地址池
+        /// </summary>
+        /// <param name="poolA">地址池</param>
+        /// <param name="poolB">地址池</param>
+        /// <returns>新地址池</returns>
+        public static IPAddressPool Union(IPAddressPool poolA, IPAddressPool poolB) => poolA.Clone().Add(poolB);
+        /// <summary>
+        /// 取出只包含在地址池A而不包含在地址池B的地址，形成一个新地址池
+        /// </summary>
+        /// <param name="poolA">地址池 A</param>
+        /// <param name="poolB">地址池 B</param>
+        /// <returns>新地址池</returns>
+        public static IPAddressPool Minus(IPAddressPool poolA, IPAddressPool poolB) => poolA.Clone().Remove(poolB);
+        /// <summary>
+        /// 取出同时包含在地址池A和地址池B的地址，形成一个新地址池
+        /// </summary>
+        /// <param name="poolA">地址池 A</param>
+        /// <param name="poolB">地址池 B</param>
+        /// <returns>新地址池</returns>
+        public static IPAddressPool Intersect(IPAddressPool poolA, IPAddressPool poolB) => poolA.Clone().Remove(IPAddressPool.Minus(poolA , poolB));
+        /// <summary><code>
+        /// 获取在地址池集合出现指定次数的地址，形成新地址池
+        /// </code></summary>
+        /// <param name="repeat">地址出现次数</param>
+        /// <param name="iPAddressPools">地址池集合</param>
+        /// <returns>新地址池</returns>
+        /// <remarks><code>
+        /// repeat <= 1 ，合并地址池集合，形成一个新地址池；
+        /// repeat >= 集合中地址池数量 ， 取所有地址池交集，形成一个新地址池；
+        /// 1 <= repeat <= 集合中地址池数量 ，取在地址池集合中出现 repeat 次数的地址，形成一个新地址。
+        /// </code></remarks>
+        public static IPAddressPool Intersect(Int32 repeat , IList<IPAddressPool> iPAddressPools)
+        {
+            //地址池集合为空，返回空地址池
+            if (0 == iPAddressPools.Count) return IPAddressPool.Empty;
+            //地址池集合有且仅有一个地址池，返回该地址池
+            if (1 == iPAddressPools.Count) return iPAddressPools[0].Clone();
+            IPAddressPool result = iPAddressPools[0];
+            //合并地址池集合中的地址
+            if (repeat <= 1)
+            {
+                for (int i = 1; i < iPAddressPools.Count; ++i)
+                {
+                    result = IPAddressPool.Union(result, iPAddressPools[i]);
+                }
+            }
+            //在地址池集合中都出现的地址
+            else if (repeat >= iPAddressPools.Count)
+            {
+                for (int i = 1; i < iPAddressPools.Count; ++i)
+                {
+                    result = IPAddressPool.Intersect(result, iPAddressPools[i]);
+                }
+            }
+            else
+            {
+                List<IPAddressPool> pool = new List<IPAddressPool>(iPAddressPools);
+                // 假设存在地址池集合
+                // [ a1 , a2 , a3 , a4 , a5 , a6 , a7 , a8 , a9 , a10 , a11 ... aN ]
+                // 每个地址池与后续地址池交集的并集为新地址池，新地址池形成新集合
+                // a1_1 = ( a1 交 a2 ) 并 ( a1 交 a3 ) 并 ( a1 交 a4 ) 并 ( a1 交 a5 ) ... 并 ( a1 交 aN )
+                // a2_1 = ( a2 交 a3 ) 并 ( a2 交 a4 ) 并 ( a2 交 a5 ) 并 ( a2 交 a6 ) ... 并 ( a2 交 aN )
+                // a3_1 = ( a3 交 a4 ) 并 ( a3 交 a5 ) 并 ( a3 交 a6 ) 并 ( a3 交 a7 ) ... 并 ( a3 交 aN )
+                // ......
+                // aN-1_1 = ( aN-1 交 aN )
+                // 得新地址池集合 ，比原地址池集合少一个地址池
+                // [ a1_1 , a2_1 , a3_1 , a4_1 , a5_1 ... aN-1_1 ]
+                // 对新地址池集合重复上面的集合操作，重复 repeat 次数
+                // 合并最终地址池集合中的地址，形成最终的地址池。
+                while (--repeat > 0)
+                {
+                    for (int i = 0; i < pool.Count - 1; ++i)
+                    {
+                        result = IPAddressPool.Empty;
+                        for (int j = i + 1; j < pool.Count; ++j) result.Add(IPAddressPool.Intersect(pool[i], pool[j]));
+                        pool[i] = result;
+                        pool.RemoveAt(pool.Count - 1);
+                    }
+                }
+                //合并最终结果
+                result = pool[0];
+                for (int i = 1; i < pool.Count; ++i) result = IPAddressPool.Union(result, pool[i]);
+            }
+            return result;
+        }
+        /// <summary>
+        /// 地址池是否为空
+        /// </summary>
+        /// <returns>
+        /// 为空则返回 true；不为空则返回 false。
+        /// </returns>
+        public bool IsEmpty() => 0 >= ( _ipv6SortedList.Count | _ipv6SortedList.Count );
+        /// <summary>
+        /// 向本地址池添加另一个地址池
+        /// </summary>
+        /// <param name="iPAddressPool">要添加的地址池</param>
+        /// <returns>返回本地址池</returns>
+        public IPAddressPool Add(IPAddressPool iPAddressPool)
+        {
+            foreach (IPBlock<UInt32> iPBlock in iPAddressPool._ipv4SortedList) this.Add(iPBlock);
+            foreach (IPBlock<UInt128> iPBlock in iPAddressPool._ipv6SortedList) this.Add(iPBlock);
+            return this;
+        }
         /// <summary>
         /// 添加一个ipv4地址块到地址池
         /// </summary>
@@ -263,12 +379,36 @@ namespace SingleKui.Network.IP
             else return false;
         }
         /// <summary>
+        /// IPv4地址块数
+        /// </summary>
+
+        public int CountV4 => _ipv4SortedList.Count;
+        /// <summary>
+        /// IPv6地址块数
+        /// </summary>
+        public int CountV6 => _ipv6SortedList.Count;
+        /// <summary>
         /// 清空地址池
         /// </summary>
         public void Clear()
         {
             this._ipv4SortedList.Clear();
             this._ipv6SortedList.Clear();
+        }
+        /// <summary>
+        /// 克隆地址池
+        /// </summary>
+        public IPAddressPool Clone() => new IPAddressPool(this);
+        /// <summary>
+        /// 从本地址池排除一个地址池
+        /// </summary>
+        /// <param name="iPAddressPool">要排除的地址池</param>
+        /// <returns>返回本地址池</returns>
+        public IPAddressPool Remove(IPAddressPool iPAddressPool)
+        {
+            foreach (IPBlock<UInt32> iPBlock in iPAddressPool._ipv4SortedList) this.Remove(iPBlock);
+            foreach (IPBlock<UInt128> iPBlock in iPAddressPool._ipv6SortedList) this.Remove(iPBlock);
+            return this;
         }
         /// <summary>
         /// 将地址块包含的所有地址从地址池中去掉。
@@ -311,6 +451,8 @@ namespace SingleKui.Network.IP
                             this._ipv4SortedList.RemoveAt(index);
                             this._ipv4SortedList.Insert(index, newIPBlocks[0]);
                             break;
+                        // 没有重叠部分，处理完毕
+                        // 不必对其它IPBlock分析，跳出while
                         default:return this;
                     }
                 }
@@ -358,6 +500,8 @@ namespace SingleKui.Network.IP
                             this._ipv6SortedList.RemoveAt(index);
                             this._ipv6SortedList.Insert(index, newIPBlocks[0]);
                             break;
+                        // 没有重叠部分，处理完毕
+                        // 不必对其它IPBlock分析，跳出while
                         default:return this;
                     }
                 }
@@ -462,6 +606,19 @@ namespace SingleKui.Network.IP
             foreach(IPBlock<UInt128> iPBlock in this._ipv6SortedList)
                 foreach(IPNetwork iPNetwork in  iPBlock.GetIPNetworks())
                     yield return iPNetwork;
+        }
+        /// <summary>
+        /// 获取地址池中所有的IP子网
+        /// </summary>
+        /// <returns></returns>
+        public IEnumerable<IPNetwork> GetIPNetworks()
+        {
+            foreach(IPBlock<UInt32> iPBlockv4 in this._ipv4SortedList)
+                foreach(IPNetwork iPNetworkv4 in  iPBlockv4.GetIPNetworks())
+                    yield return iPNetworkv4;
+            foreach(IPBlock<UInt128> iPBlockv6 in this._ipv6SortedList)
+                foreach(IPNetwork iPNetworkv6 in  iPBlockv6.GetIPNetworks())
+                    yield return iPNetworkv6;
         }
         #region IPBlock utility
         /// <summary>

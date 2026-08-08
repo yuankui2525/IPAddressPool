@@ -22,6 +22,8 @@ namespace test2
             string fileOutput2 = @"data/whitelist_ipv4.txt";
             string fileOutput3 = @"data/ipv6.txt";
             string fileOutput4 = @"data/whitelist_ipv6.txt";
+            string fileOutputHKIpv4 = @"data/hkwhitelist_ipv4.txt";
+            string fileOutputHKIpv6 = @"data/hkwhitelist_ipv6.txt";
             IPAddressPool iPAddressPool = IPAddressPool.Empty;
             if (File.Exists(fileOutput1) || File.Exists(fileOutput2))
             {
@@ -60,6 +62,22 @@ namespace test2
                 streamWriter2.WriteLine(iPNetwork.ToString());
             }
             streamWriter2.Close();
+            #region HK IPv4
+            add_ipv4s = from line in File.ReadAllLines(fileInput)
+                            where line.Contains("|HK|ipv4|", StringComparison.OrdinalIgnoreCase)
+                            let fields = line.Split('|')
+                            select new { ipStr = fields[3], ipNumStr = fields[4], ip = IPAddress.Parse(fields[3]), ipNum = uint.Parse(fields[4]) };
+            foreach (var add_ipv4 in add_ipv4s)
+            {
+                if (IPAddressPool.TryToIPv4Block(add_ipv4.ip, add_ipv4.ipNum, out IPBlock<UInt32> ipv4Block)) iPAddressPool.Remove(ipv4Block);
+            }
+            streamWriter2 = File.CreateText(fileOutputHKIpv4);
+            foreach (IPNetwork iPNetwork in iPAddressPool.GetIPv4Networks())
+            {
+                streamWriter2.WriteLine(iPNetwork.ToString());
+            }
+            streamWriter2.Close();
+            #endregion
             // IPv6
             var add_ipv6s = from line in File.ReadAllLines(fileInput)
                             where line.Contains("|CN|ipv6|", StringComparison.OrdinalIgnoreCase)
@@ -79,6 +97,22 @@ namespace test2
                 streamWriter4.WriteLine(iPNetwork.ToString());
             }
             streamWriter4.Close();
+            #region HK IPv6
+            add_ipv6s = from line in File.ReadAllLines(fileInput)
+                            where line.Contains("|HK|ipv6|", StringComparison.OrdinalIgnoreCase)
+                            let fields = line.Split('|')
+                            select new { ipStr = fields[3], ipPreStr = fields[4], iPNetwork = new IPNetwork(IPAddress.Parse(fields[3]), int.Parse(fields[4])) };
+            foreach (var add_ipv6 in add_ipv6s)
+            {
+                iPAddressPool.TryRemove(add_ipv6.iPNetwork);
+            }
+            streamWriter4 = File.CreateText(fileOutputHKIpv6);
+            foreach (IPNetwork iPNetwork in iPAddressPool.GetIPv6Networks())
+            {
+                streamWriter4.WriteLine(iPNetwork.ToString());
+            }
+            streamWriter4.Close();
+            #endregion
         }
     }
 }
