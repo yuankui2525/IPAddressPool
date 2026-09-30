@@ -63,12 +63,12 @@ namespace SingleKui.Network.IP
         /// 获取在地址池集合出现指定次数的地址，形成新地址池
         /// </code></summary>
         /// <param name="repeat">地址出现次数</param>
-        /// <param name="iPAddressPools">地址池集合</param>
+        /// <param name="iPAddressPools">地址池集合，已在函数中被改变</param>
         /// <returns>新地址池</returns>
         /// <remarks><code>
-        /// repeat <= 1 ，合并地址池集合，形成一个新地址池；
-        /// repeat >= 集合中地址池数量 ， 取所有地址池交集，形成一个新地址池；
-        /// 1 <= repeat <= 集合中地址池数量 ，取在地址池集合中出现 repeat 次数的地址，形成一个新地址。
+        /// repeat &lt;= 1 ，合并地址池集合，形成一个新地址池；
+        /// repeat &gt;= 集合中地址池数量 ， 取所有地址池交集，形成一个新地址池；
+        /// 1 &lt;= repeat &lt;= 集合中地址池数量 ，取在地址池集合中出现 repeat 次数的地址，形成一个新地址。
         /// </code></remarks>
         public static IPAddressPool Intersect(Int32 repeat , IList<IPAddressPool> iPAddressPools)
         {
@@ -95,7 +95,6 @@ namespace SingleKui.Network.IP
             }
             else
             {
-                List<IPAddressPool> pool = new List<IPAddressPool>(iPAddressPools);
                 // 假设存在地址池集合
                 // [ a1 , a2 , a3 , a4 , a5 , a6 , a7 , a8 , a9 , a10 , a11 ... aN ]
                 // 每个地址池与后续地址池交集的并集为新地址池，新地址池形成新集合
@@ -110,18 +109,19 @@ namespace SingleKui.Network.IP
                 // 合并最终地址池集合中的地址，形成最终的地址池。
                 while (--repeat > 0)
                 {
-                    for (int i = 0; i < pool.Count - 1; ++i)
+                    for (int i = 0; i < iPAddressPools.Count - 1; ++i)
                     {
                         result = IPAddressPool.Empty;
-                        for (int j = i + 1; j < pool.Count; ++j) result.Add(IPAddressPool.Intersect(pool[i], pool[j]));
-                        pool[i] = result;
+                        for (int j = i + 1; j < iPAddressPools.Count; ++j) result.Add(IPAddressPool.Intersect(iPAddressPools[i], iPAddressPools[j]));
+                        iPAddressPools[i] = result;
                     }
-                    pool.RemoveAt(pool.Count - 1);
+                    iPAddressPools.RemoveAt(iPAddressPools.Count - 1);
                 }
                 //合并最终结果
-                result = pool[0];
-                for (int i = 1; i < pool.Count; ++i) result = IPAddressPool.Union(result, pool[i]);
+                result = iPAddressPools[0];
+                for (int i = 1; i < iPAddressPools.Count; ++i) result = IPAddressPool.Union(result, iPAddressPools[i]);
             }
+            iPAddressPools.Clear();
             return result;
         }
         /// <summary>

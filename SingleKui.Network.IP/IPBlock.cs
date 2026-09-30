@@ -55,6 +55,10 @@ namespace SingleKui.Network.IP
         /// 最大IP地址、高地址
         /// </summary>
         public IPAddress MaxIPAddress => new(HostIntToNetworkOrderBytes(this.MaxValue));
+        /// <summary>
+        /// 在静态构造函数中，对类型参数进行判断
+        /// </summary>
+        /// <exception cref="ArgumentException"></exception>
         static IPBlock()
         {
             //限制无符号类型
@@ -88,9 +92,9 @@ namespace SingleKui.Network.IP
         /// <param name="m">整型数表示的一个地址</param>
         internal IPBlock(T m) => this.MaxValue = this.MinValue = m;
         /// <summary>
-        /// 将一个主机整型数，转换为网络顺序（大端序）字节组
+        /// 将一个网络顺序（大端序）字节组，转换为主机整型数
         /// </summary>
-        /// <param name="host"></param>
+        /// <param name="bytes">网络顺序（大端序）字节组</param>
         /// <returns></returns>
         public static T NetworkOrderBytesToHostInt(Byte[] bytes)
         {
@@ -105,7 +109,7 @@ namespace SingleKui.Network.IP
         /// <summary>
         /// 将一个主机整型数，转换为网络顺序（大端序）字节组
         /// </summary>
-        /// <param name="host"></param>
+        /// <param name="host">主机整型数</param>
         /// <returns></returns>
         public static Byte[] HostIntToNetworkOrderBytes(T host)
         {
